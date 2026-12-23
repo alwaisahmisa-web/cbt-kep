@@ -604,7 +604,9 @@
     // =========================================================================
     // KONFIGURASI APLIKASI
     // UBAH IS_PREVIEW KE false JIKA SUDAH DI-DEPLOY DAN DI-HUBUNGKAN KE GAS BACKEND
-    const IS_PREVIEW = false; // Set default true untuk Canvas Preview dengan Data Dummy
+    const IS_PREVIEW = false; // Set true untuk mode demo data dummy tanpa Google Sheets
+    // Jika di-deploy ke Vercel/hosting eksternal, isi dengan URL Web App Google Apps Script (/exec):
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby1ZF5L5nafrbHUtx4ZX2uYIIZjmSB02IM8OnzUDVh8NeIYYVYLyeJFHUPf9ckOE8IR/exec';
     // =========================================================================
 
     // ==================== PWA MANIFEST & INSTALLABLE APP ====================
@@ -1043,15 +1045,26 @@
               done(reject, err);
             }
           }, 200);
-        } else {
-          if (typeof google === 'undefined' || !google.script || !google.script.run) {
-            done(reject, new Error('Google Apps Script runtime tidak ditemukan. Pastikan IS_PREVIEW = true untuk preview lokal.'));
-            return;
-          }
+        } else if (typeof google !== 'undefined' && google.script && google.script.run) {
           google.script.run
             .withSuccessHandler((res) => done(resolve, res))
             .withFailureHandler((err) => done(reject, new Error(err.message || String(err))))
           [fnName](...args);
+        } else if (GAS_API_URL && GAS_API_URL.trim() !== '') {
+          fetch(GAS_API_URL.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ fn: fnName, args }),
+            redirect: 'follow'
+          })
+            .then((r) => {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.json();
+            })
+            .then((res) => done(resolve, res))
+            .catch((err) => done(reject, err));
+        } else {
+          done(reject, new Error('Backend Google Apps Script belum terhubung. Jika di-deploy di Vercel, isi GAS_API_URL dengan URL Web App GAS (/exec), atau set IS_PREVIEW = true untuk mode demo.'));
         }
       });
     }
