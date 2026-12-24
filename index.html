@@ -3209,6 +3209,48 @@
       };
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Analisis_Butir_Soal');
+
+      const ujianObj = (appData.ujian || []).find((u) => String(u.id_ujian) === String(idUjian));
+      const infoRows = [
+        ['KETERANGAN PERHITUNGAN PSIKOMETRI ANALISIS BUTIR SOAL'],
+        ['Ujian', ujianObj ? `${ujianObj.judul_ujian} (${idUjian})` : idUjian],
+        ['Jumlah Butir Soal', analysis.items.length],
+        ['Jumlah Peserta Dianalisis (N)', analysis.N],
+        ['Ukuran Kelompok Atas / Bawah (n)', analysis.N >= 2 ? `${analysis.groupSize} peserta (${analysis.N >= 20 ? '27% teratas & terbawah' : '50% teratas & terbawah'})` : 'Minimal 2 peserta'],
+        ['Soal Valid (r >= 0.30)', `${analysis.validCount} dari ${analysis.items.length} soal`],
+        ['Rata-rata Tingkat Kesukaran (P)', Number(analysis.avgP.toFixed(2))],
+        ['Rata-rata Daya Pembeda (D)', analysis.N >= 2 ? Number(analysis.avgD.toFixed(2)) : '-'],
+        [],
+        ['Komponen', 'Rumus / Cara Hitung', 'Rentang / Kriteria Kategori', 'Keterangan'],
+        [
+          '1. Tingkat Kesukaran (P)',
+          'P = Jumlah peserta menjawab benar / N',
+          'P > 0.70 : Mudah | 0.30 <= P <= 0.70 : Sedang | P < 0.30 : Sukar',
+          'Mengukur proporsi peserta yang mampu menjawab benar butir soal.'
+        ],
+        [
+          '2. Daya Pembeda (D)',
+          'D = (Benar Kelompok Atas / n) - (Benar Kelompok Bawah / n)',
+          'D >= 0.40 : Sangat Baik | 0.30 - 0.39 : Baik | 0.20 - 0.29 : Cukup | D < 0.20 : Buruk',
+          'Kelompok atas & bawah diambil dari 27% skor tertinggi & terendah (N >= 20) atau 50% (N < 20).'
+        ],
+        [
+          '3. Korelasi Butir-Total (r)',
+          'Korelasi Pearson / Point-Biserial antara skor butir (0/1) dan skor total peserta (Y)',
+          'r >= 0.30 : Valid | 0.20 <= r < 0.30 : Cukup | r < 0.20 : Tidak Valid',
+          'Mengukur konsistensi/validitas butir soal terhadap total skor ujian.'
+        ],
+        [
+          '4. Kualitas Pengecoh',
+          'Persentase pemilih masing-masing opsi selain kunci jawaban',
+          'Efektif / Berfungsi jika dipilih >= 5% peserta (dan > 0 pemilih)',
+          'Sangat Baik: semua pengecoh efektif | Cukup: >= 50% efektif | Revisi: < 50% efektif.'
+        ]
+      ];
+      const wsInfo = XLSX.utils.aoa_to_sheet(infoRows);
+      wsInfo['!cols'] = [{ wch: 30 }, { wch: 48 }, { wch: 52 }, { wch: 55 }];
+      XLSX.utils.book_append_sheet(wb, wsInfo, 'Keterangan_Psikometri');
+
       XLSX.writeFile(wb, `analisis_butir_${String(idUjian).toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`);
       showToast('Analisis butir soal berhasil diekspor ke Excel.', 'success');
     }
