@@ -3003,40 +3003,6 @@
           }
         }
 
-        // 5. Rekomendasi Tindak Lanjut Otomatis
-        let recLabel = 'Belum Ada Data';
-        let recBadge = 'bg-slate-100 text-slate-500';
-        let recGroup = 'none';
-        let recNote = 'Belum ada peserta yang mengumpulkan ujian.';
-
-        if (N > 0) {
-          if (N >= 2 && (rVal < 0.2 || dVal < 0)) {
-            recLabel = 'Ganti / Revisi Total';
-            recBadge = 'bg-rose-100 text-rose-700';
-            recGroup = 'ganti';
-            if (dVal < 0) recNote = 'Daya pembeda negatif: kelompok bawah lebih banyak benar.';
-            else if (pVal >= 1) recNote = 'Semua peserta benar (100%); pengecoh tidak berfungsi.';
-            else recNote = 'Tidak valid (r < 0.20) dan tidak membedakan kemampuan.';
-          } else if ((rVal === null || rVal >= 0.3) && (dVal === null || dVal >= 0.3)) {
-            recLabel = 'Pertahankan';
-            recBadge = 'bg-emerald-100 text-emerald-700';
-            recGroup = 'pertahankan';
-            recNote = effectiveCount < totalDistractors
-              ? 'Valid & daya pembeda baik (pertajam pengecoh 0%).'
-              : 'Kualitas sangat baik, layak masuk bank soal.';
-          } else if (rVal !== null && rVal >= 0.3 && pVal < 0.3) {
-            recLabel = 'Cek Kunci / Materi';
-            recBadge = 'bg-amber-100 text-amber-800';
-            recGroup = 'cek';
-            recNote = 'Valid tetapi sukar (P < 0.30); cek kesesuaian kunci & pengecoh dominan.';
-          } else {
-            recLabel = 'Revisi Ringan';
-            recBadge = 'bg-blue-100 text-blue-700';
-            recGroup = 'revisi';
-            recNote = 'Tingkatkan daya pembeda dan perbaiki pengecoh yang 0%.';
-          }
-        }
-
         return {
           no: idx + 1,
           id_soal: s.id_soal,
@@ -3058,11 +3024,7 @@
           totalDistractors,
           distStatus,
           distBadge,
-          kosongCount: optionCounts.KOSONG,
-          recLabel,
-          recBadge,
-          recGroup,
-          recNote
+          kosongCount: optionCounts.KOSONG
         };
       });
 
@@ -3070,19 +3032,13 @@
       const avgP = items.length ? items.reduce((a, b) => a + b.pVal, 0) / items.length : 0;
       const dItems = items.filter((i) => i.dVal !== null);
       const avgD = dItems.length ? dItems.reduce((a, b) => a + b.dVal, 0) / dItems.length : 0;
-      const recGroups = {
-        pertahankan: items.filter((i) => i.recGroup === 'pertahankan').map((i) => i.no),
-        cek: items.filter((i) => i.recGroup === 'cek').map((i) => i.no),
-        revisi: items.filter((i) => i.recGroup === 'revisi').map((i) => i.no),
-        ganti: items.filter((i) => i.recGroup === 'ganti').map((i) => i.no)
-      };
 
-      return { items, N, groupSize, validCount, avgP, avgD, recGroups };
+      return { items, N, groupSize, validCount, avgP, avgD };
     }
 
     function renderAdminAnalisisButir(currentU, hasilUjian, ujianList, hasPrevUjian, hasNextUjian) {
       const analysis = computeItemAnalysis(selectedRekapUjianId);
-      const paged = paginateAndFilter(analysis.items, 'analisisSoal', ['pertanyaan', 'id_soal', 'pLabel', 'dLabel', 'rLabel', 'recLabel']);
+      const paged = paginateAndFilter(analysis.items, 'analisisSoal', ['pertanyaan', 'id_soal', 'pLabel', 'dLabel', 'rLabel']);
       const content = document.getElementById('app-content');
 
       content.innerHTML = `
@@ -3146,44 +3102,8 @@
           </div>
         </div>
 
-        <!-- Ringkasan Rekomendasi Tindak Lanjut -->
-        ${analysis.N > 0 && analysis.items.length > 0 ? `
-          <div class="card-soft p-4 sm:p-5">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-              <i data-lucide="clipboard-check" class="w-4 h-4 text-[#2E44E6]"></i>
-              Rekomendasi Tindak Lanjut Butir Soal
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-              <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80">
-                <p class="font-bold text-emerald-800">Pertahankan (${analysis.recGroups.pertahankan.length})</p>
-                <p class="text-[11px] text-emerald-700 mt-1 leading-relaxed">
-                  ${analysis.recGroups.pertahankan.length ? 'No. ' + analysis.recGroups.pertahankan.join(', ') : 'Tidak ada'}
-                </p>
-              </div>
-              <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80">
-                <p class="font-bold text-amber-800">Cek Kunci / Materi (${analysis.recGroups.cek.length})</p>
-                <p class="text-[11px] text-amber-700 mt-1 leading-relaxed">
-                  ${analysis.recGroups.cek.length ? 'No. ' + analysis.recGroups.cek.join(', ') : 'Tidak ada'}
-                </p>
-              </div>
-              <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200/80">
-                <p class="font-bold text-blue-800">Revisi Ringan (${analysis.recGroups.revisi.length})</p>
-                <p class="text-[11px] text-blue-700 mt-1 leading-relaxed">
-                  ${analysis.recGroups.revisi.length ? 'No. ' + analysis.recGroups.revisi.join(', ') : 'Tidak ada'}
-                </p>
-              </div>
-              <div class="p-3 rounded-xl bg-rose-50/80 border border-rose-200/80">
-                <p class="font-bold text-rose-800">Ganti / Revisi Total (${analysis.recGroups.ganti.length})</p>
-                <p class="text-[11px] text-rose-700 mt-1 leading-relaxed">
-                  ${analysis.recGroups.ganti.length ? 'No. ' + analysis.recGroups.ganti.join(', ') : 'Tidak ada'}
-                </p>
-              </div>
-            </div>
-          </div>
-        ` : ''}
-
         <div class="flex items-center gap-3">
-          ${renderSearchBar('analisisSoal', 'Cari teks soal, kategori, atau rekomendasi (Pertahankan, Revisi, Ganti...)...')}
+          ${renderSearchBar('analisisSoal', 'Cari teks soal atau kategori (Mudah, Valid, Buruk...)...')}
         </div>
 
         <div class="card-soft overflow-hidden">
@@ -3192,16 +3112,15 @@
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-500">
                   <th class="px-4 py-3 w-12">No</th>
-                  <th class="px-4 py-3 min-w-[220px]">Butir Soal &amp; Kunci</th>
+                  <th class="px-4 py-3 min-w-[240px]">Butir Soal &amp; Kunci</th>
                   <th class="px-4 py-3">Tingkat Kesukaran (P)</th>
                   <th class="px-4 py-3">Daya Pembeda (D)</th>
                   <th class="px-4 py-3">Korelasi Butir (r)</th>
-                  <th class="px-4 py-3 min-w-[210px]">Kualitas Pengecoh</th>
-                  <th class="px-4 py-3 min-w-[170px]">Rekomendasi</th>
+                  <th class="px-4 py-3 min-w-[230px]">Kualitas Pengecoh</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-xs">
-                ${paged.items.length === 0 ? `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada soal atau tidak cocok dengan pencarian.</td></tr>` :
+                ${paged.items.length === 0 ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada soal atau tidak cocok dengan pencarian.</td></tr>` :
           paged.items.map((item) => `
                     <tr class="align-top">
                       <td class="px-4 py-3 font-extrabold text-slate-700 tabular-nums">#${item.no}</td>
@@ -3232,10 +3151,6 @@
                           }).join('')}
                         </div>
                       </td>
-                      <td class="px-4 py-3">
-                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${item.recBadge}">${escapeHtml(item.recLabel)}</span>
-                        <p class="text-[11px] text-slate-500 mt-1 leading-snug">${escapeHtml(item.recNote)}</p>
-                      </td>
                     </tr>
                   `).join('')
         }
@@ -3265,8 +3180,7 @@
         'Tingkat Kesukaran (P)', 'Kategori Kesukaran',
         'Daya Pembeda (D)', 'Kategori Daya Pembeda',
         'Korelasi Butir-Total (r)', 'Validitas Butir',
-        'Kualitas Pengecoh', 'Distribusi Pilihan (A-E)',
-        'Rekomendasi', 'Catatan Tindak Lanjut'
+        'Kualitas Pengecoh', 'Distribusi Pilihan (A-E)'
       ];
       const rows = analysis.items.map((it) => [
         it.no,
@@ -3282,9 +3196,7 @@
         it.rVal !== null ? Number(it.rVal.toFixed(2)) : '-',
         it.rLabel,
         it.distStatus,
-        it.distractorDetails.map((d) => `${d.opt}:${d.pct}%`).join(' | '),
-        it.recLabel,
-        it.recNote
+        it.distractorDetails.map((d) => `${d.opt}:${d.pct}%`).join(' | ')
       ]);
       const sheetData = [headers, ...rows];
       const ws = XLSX.utils.aoa_to_sheet(sheetData);
